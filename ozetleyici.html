@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="tr" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF ve Metin Özetleyici</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --orange: #fb923c;
+      --orange-dark: #f97316;
+    }
+
+    .dark {
+      --bg-color: #1e1e2f;
+      --text-color: #e5e7eb;
+      --card-color: #2e2e3e;
+      --input-bg: #3f3f46;
+      --output-bg: #4b5563;
+      --file-bg: #78350f;
+      --file-text: #fde68a;
+    }
+
+    .light {
+      --bg-color: #f4f4f5;
+      --text-color: #1f2937;
+      --card-color: #ffffff;
+      --input-bg: #ffffff;
+      --output-bg: #f9fafb;
+      --file-bg: #ffedd5;
+      --file-text: #ea580c;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      transition: all 0.3s ease-in-out;
+    }
+
+    .card {
+      background-color: var(--card-color);
+    }
+
+    .file-input input[type="file"]::file-selector-button {
+      background-color: var(--file-bg);
+      color: var(--file-text);
+      border: none;
+      border-radius: 9999px;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .file-input input[type="file"]::file-selector-button:hover {
+      filter: brightness(1.1);
+    }
+
+    .toggle-btn {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background-color: var(--orange);
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 9999px;
+      cursor: pointer;
+      font-weight: bold;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      transition: background-color 0.3s;
+    }
+
+    .toggle-btn:hover {
+      background-color: var(--orange-dark);
+    }
+
+    .output-box {
+      background-color: var(--output-bg);
+    }
+
+    .sidebar {
+      transition: transform 0.3s ease;
+    }
+
+    .sidebar.hidden {
+      transform: translateX(-100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex bg-[var(--bg-color)] text-[var(--text-color)]">
+
+  <!-- Sol açılır menü -->
+  <div id="sidebar" class="sidebar bg-[var(--card-color)] shadow-md w-64 p-6 fixed top-0 left-0 h-full hidden z-50">
+    <h2 class="text-xl font-bold mb-6 text-[var(--orange)] pl-4">.</h2>
+    <ul class="space-y-4 text-sm">
+      <li class="flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-[var(--orange)]" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M10.707 1.707a1 1 0 00-1.414 0L2 9h2v7a1 1 0 001 1h4v-4h2v4h4a1 1 0 001-1V9h2l-7.293-7.293z"/>
+        </svg>
+        <a href="#" class="hover:text-[var(--orange)]">Ana Sayfa</a>
+      </li>
+      <li class="flex items-start space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mt-1 text-[var(--orange)]" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M4 3a1 1 0 00-1 1v12a1 1 0 001 1h12a1 1 0 001-1V6.414A1 1 0 0016.707 6L13 2.293A1 1 0 0012.586 2H4z"/>
+        </svg>
+        <div>
+          <span class="text-[var(--orange)] font-semibold">Geçmiş İndirmeler</span>
+          <ul class="ml-4 mt-2 text-xs list-disc space-y-1">
+            <li><a href="#" class="hover:underline">📄 15 Haziran Özeti</a></li>
+            <li><a href="#" class="hover:underline">📄 17 Haziran Özeti</a></li>
+            <li><a href="#" class="hover:underline">📄 19 Haziran Özeti</a></li>
+          </ul>
+        </div>
+      </li>
+      <li class="flex items-center space-x-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-[var(--orange)]" fill="currentColor" viewBox="0 0 20 20">
+          <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm-.75-9.25a.75.75 0 011.5 0v4a.75.75 0 01-1.5 0v-4zm.75 6.25a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/>
+        </svg>
+        <a href="#" class="hover:text-[var(--orange)]">Hakkında</a>
+      </li>
+    </ul>
+  </div>
+
+  <!-- Menü Butonu -->
+  <button onclick="toggleSidebar()" class="fixed top-4 left-4 z-50 bg-[var(--orange)] text-white p-2 rounded-md shadow-md">
+    ☰
+  </button>
+
+  <!-- Ana içerik -->
+  <main class="flex-grow flex items-center justify-center p-6 w-full">
+    <div class="card p-10 rounded-2xl shadow-xl max-w-2xl w-full text-center space-y-6">
+      <h1 class="text-3xl font-bold text-[var(--orange)]">DEXT || PDF ve Metin Özetleyici</h1>
+
+      <form id="summaryForm" class="space-y-4">
+        <div class="file-input">
+          <input type="file" id="fileInput" name="file" accept=".pdf,.txt"
+            class="w-full text-sm p-2 rounded-lg bg-[var(--input-bg)] text-[var(--text-color)]" required>
+        </div>
+        <button type="submit"
+          class="bg-[var(--orange)] text-white px-8 py-3 rounded-xl hover:bg-[var(--orange-dark)] transition">
+          Özetle
+        </button>
+      </form>
+
+      <div id="output" class="output-box p-4 rounded-lg text-left shadow-inner">
+        <h2 class="font-semibold mb-2 text-[var(--orange)]">Özet Sonucu:</h2>
+        <p class="text-sm" id="summaryText">Henüz özetleme yapılmadı.</p>
+        <button onclick="downloadSummary()" class="mt-4 bg-green-500 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-600">
+          Özeti İndir
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Tema değiştirici -->
+  <button class="toggle-btn" onclick="toggleTheme()">🌙 Tema</button>
+
+  <script>
+    function toggleTheme() {
+      const root = document.documentElement;
+      root.classList.toggle("light");
+      root.classList.toggle("dark");
+    }
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById("sidebar");
+      sidebar.classList.toggle("hidden");
+    }
+
+    function downloadSummary() {
+      const text = document.getElementById("summaryText").innerText;
+      const blob = new Blob([text], { type: 'text/plain' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = "ozet.txt";
+      link.click();
+    }
+
+    document.getElementById("summaryForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const fileInput = document.getElementById("fileInput");
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      document.getElementById("summaryText").innerText = "Özetleniyor...";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/upload", {
+          method: "POST",
+          body: formData
+        });
+        const data = await response.json();
+        document.getElementById("summaryText").innerText = data.summary;
+      } catch (err) {
+        document.getElementById("summaryText").innerText = "Bir hata oluştu.";
+      }
+    });
+  </script>
+</body>
+</html>
